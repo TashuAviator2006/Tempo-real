@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aviator Signals – Super Mode (Demo)</title>
+  <meta name="theme-color" content="#0ea5e9" />
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.9/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    @keyframes pulseGlow{0%{box-shadow:0 0 0 0 rgba(14,165,233,.6)}70%{box-shadow:0 0 0 16px rgba(14,165,233,0)}100%{box-shadow:0 0 0 0 rgba(14,165,233,0)}}
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-3xl mx-auto p-4 sm:p-6">
+    <header class="flex items-center justify-between">
+      <h1 class="text-2xl sm:text-3xl font-semibold">Super Mode – Direct Live Signals</h1>
+      <div class="text-sm opacity-90"><span id="clock">--:--:--</span> <span class="opacity-70">Asia/Colombo</span></div>
+    </header><p class="mt-2 text-slate-300 text-sm">Demo signal generator for practice/testing. Outputs <em>formatted signals</em> with exact odds. This is <strong>not financial advice</strong> and does not guarantee outcomes.</p>
+
+<section class="mt-4 grid gap-3 sm:grid-cols-2">
+  <div class="bg-slate-900/60 rounded-2xl p-4 border border-slate-800">
+    <label class="text-xs uppercase tracking-wide text-slate-400">Mode</label>
+    <select id="mode" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+      <option value="70">Original 70%+ (Default)</option>
+      <option value="50">Original 50%+</option>
+      <option value="RND">Pure Random HRi</option>
+    </select>
+
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <label class="inline-flex items-center gap-2 text-sm">
+        <input id="useFixed" type="checkbox" class="accent-sky-500" checked>
+        Use fixed minute list
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm">
+        <input id="gap2" type="checkbox" class="accent-sky-500" checked>
+        Enforce ≥ 2 min gap
+      </label>
+    </div>
+
+    <div class="mt-3">
+      <label class="text-xs uppercase tracking-wide text-slate-400">Seed (optional)</label>
+      <input id="seed" type="text" placeholder="auto (based on date/time)" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2" />
+    </div>
+
+    <div class="mt-3">
+      <label class="text-xs uppercase tracking-wide text-slate-400">Count</label>
+      <input id="count" type="number" min="1" max="30" value="12" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2" />
+    </div>
+
+    <button id="gen" class="mt-4 w-full bg-sky-500 hover:bg-sky-400 text-slate-900 font-semibold rounded-2xl py-2 transition shadow" style="animation:pulseGlow 2.2s infinite">Generate</button>
+  </div>
+
+  <div class="bg-slate-900/60 rounded-2xl p-4 border border-slate-800">
+    <h3 class="font-semibold">Fixed Minutes</h3>
+    <p class="text-slate-400 text-sm">Used when enabled. Matches your preferred set.</p>
+    <p id="fixedList" class="mt-2 text-sky-300 text-sm">3, 6, 18, 19, 21, 32, 34, 39, 42, 47, 52, 54, 57</p>
+    <p class="mt-3 text-xs text-slate-400">Format: <code>HH:MM – Oddx [+SSs] (Entry)</code></p>
+    <div class="mt-3 flex gap-2">
+      <button id="copy" class="flex-1 bg-slate-800 hover:bg-slate-700 rounded-xl px-3 py-2 text-sm">Copy</button>
+      <button id="share" class="flex-1 bg-slate-800 hover:bg-slate-700 rounded-xl px-3 py-2 text-sm">Share</button>
+    </div>
+  </div>
+</section>
+
+<section class="mt-5 bg-slate-900/60 rounded-2xl p-4 border border-slate-800">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-semibold">Signals</h2>
+    <span id="tag" class="text-xs px-2 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/30">Ready</span>
+  </div>
+  <ol id="out" class="mt-3 space-y-2 text-sm font-mono"></ol>
+</section>
+
+<footer class="mt-6 text-xs text-slate-500">© 2025 Practice Tool. For education/demonstration only.</footer>
+
+  </div><script>
+  // --- Clock (Asia/Colombo) ---
+  const clockEl = document.getElementById('clock');
+  function tickClock(){
+    const now = new Date();
+    // Asia/Colombo is UTC+5:30, use Intl
+    const fmt = new Intl.DateTimeFormat('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false, timeZone:'Asia/Colombo'});
+    clockEl.textContent = fmt.format(now);
+  }
+  setInterval(tickClock, 500); tickClock();
+
+  // --- PRNG ---
+  function cyrb128(str){ let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762; for(let i=0;i<str.length;i++){let k=str.charCodeAt(i); h1=h2^Math.imul(h1^k,597399067); h2=h3^Math.imul(h2^k,2869860233); h3=h4^Math.imul(h3^k,951274213); h4=h1^Math.imul(h4^k,2716044179);} h1=Math.imul(h3^ (h1>>>18),597399067); h2=Math.imul(h4^ (h2>>>22),2869860233); h3=Math.imul(h1^ (h3>>>17),951274213); h4=Math.imul(h2^ (h4>>>19),2716044179); return [(h1^h2^h3^h4)>>>0,(h2^h1)>>>0,(h3^h1)>>>0,(h4^h1)>>>0]; }
+  function mulberry32(a){ return function(){ let t=a+=0x6D2B79F5; t=Math.imul(t ^ (t>>>15), t|1); t^= t + Math.imul(t ^ (t>>>7), t|61); return ((t ^ (t>>>14))>>>0)/4294967296; } }
+
+  function rngFromSeed(seed){ const s = cyrb128(seed); return mulberry32(s[0]); }
+
+  // Fixed minute list (user preference)
+  const FIXED = [3,6,18,19,21,32,34,39,42,47,52,54,57];
+
+  // Format helper
+  function pad(n){return String(n).padStart(2,'0')}
+
+  // Generate exact odd inside [a,b]
+  function pickOdd(rng,a,b){ const v=a + (b-a)*rng(); return (Math.round(v*100)/100).toFixed(2); }
+
+  function nextTimes(rng, count, useFixed, enforceGap){
+    const tz = 'Asia/Colombo';
+    const now = new Date();
+    const nowTZ = new Date(new Intl.DateTimeFormat('en-US', {timeZone: tz, hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit'}).format(now));
+
+    // We'll compute minutes forward reasonably within next ~90 minutes
+    let slots=[];
+    const base = new Date();
+    const stepEnd = new Date(base.getTime()+ 90*60000);
+
+    let t = new Date(base.getTime());
+    while(t <= stepEnd && slots.length < count*3){
+      if(useFixed){
+        if(FIXED.includes(t.getMinutes())){
+          slots.push(new Date(t));
+        }
+      } else {
+        // any minute, ~33% chance to take this minute
+        if(rng() < 0.33){ slots.push(new Date(t)); }
+      }
+      t = new Date(t.getTime()+60000);
+    }
+
+    // Apply ≥2 minute gap if requested
+    if(enforceGap){
+      const pruned=[];
+      for(const dt of slots){
+        if(pruned.length===0){ pruned.push(dt); continue; }
+        const last = pruned[pruned.length-1];
+        if((dt - last) >= 2*60000){ pruned.push(dt); }
+      }
+      slots = pruned;
+    }
+
+    // Limit to count
+    slots = slots.slice(0, count);
+
+    // Add a random seconds offset window 0–55s
+    const withSeconds = slots.map(s=> new Date(s.getTime() + Math.floor(rng()*56)*1000));
+    return withSeconds;
+  }
+
+  function buildSignals(){
+    const mode = document.getElementById('mode').value;
+    const useFixed = document.getElementById('useFixed').checked;
+    const enforceGap = document.getElementById('gap2').checked;
+    const count = Math.max(1, Math.min(30, parseInt(document.getElementById('count').value||'12')));
+
+    // Seed
+    let userSeed = document.getElementById('seed').value.trim();
+    if(!userSeed){
+      const d = new Date();
+      const colomboNow = new Date(d.toLocaleString('en-US', {timeZone:'Asia/Colombo'}));
+      const key = `${colomboNow.getFullYear()}-${pad(colomboNow.getMonth()+1)}-${pad(colomboNow.getDate())} ${pad(colomboNow.getHours())}`;
+      userSeed = `auto-${key}`;
+    }
+    const rng = rngFromSeed(userSeed);
+
+    const times = nextTimes(rng, count, useFixed, enforceGap);
+
+    const out = [];
+
+    times.forEach((dt,i)=>{
+      const H = pad(dt.getHours());
+      const M = pad(dt.getMinutes());
+      const S = pad(dt.getSeconds());
+
+      // Entry strategy: alternate Direct / Skip 1 for safety
+      const entry = (i % 2 === 0) ? 'Direct' : 'Skip 1';
+
+      let oddMain, badge;
+      if(mode==='70'){
+        oddMain = pickOdd(rng, 7, 15);
+        badge = '70%+ window';
+      } else if(mode==='50'){
+        oddMain = pickOdd(rng, 3.5, 12.5);
+        badge = '50%+ window';
+      } else {
+        // Random HRi flavor: mix bands with mild bias to >7x
+        const r=rng();
+        if(r<0.2) oddMain = pickOdd(rng, 2.0, 5.0);
+        else if(r<0.6) oddMain = pickOdd(rng, 7.0, 12.0);
+        else oddMain = pickOdd(rng, 12.0, 20.0);
+        badge = 'HRi random';
+      }
+
+      // Backup window +3 minutes (5x–10x)
+      const backup = new Date(dt.getTime()+3*60000);
+      const bH = pad(backup.getHours());
+      const bM = pad(backup.getMinutes());
+      const bS = pad(backup.getSeconds());
+      const oddBackup = pickOdd(rng, 5, 10);
+
+      out.push({
+        line: `${H}:${M} – ${oddMain}x [+${S}s] (${entry})`,
+        meta: `[Backup ${bH}:${bM} – ${oddBackup}x] · ${badge}`
+      });
+    });
+
+    return out;
+  }
+
+  function renderSignals(items){
+    const outEl = document.getElementById('out');
+    outEl.innerHTML = '';
+    items.forEach((it, idx)=>{
+      const li = document.createElement('li');
+      li.className = 'bg-slate-800/60 border border-slate-700 rounded-xl p-3';
+      li.innerHTML = `<div class='flex items-center justify-between'><div class='font-semibold tracking-tight'>${it.line}</div><span class='text-[10px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30'>#${idx+1}</span></div><div class='text-xs text-slate-300 mt-1'>${it.meta}</div>`;
+      outEl.appendChild(li);
+    });
+
+    const tag = document.getElementById('tag');
+    tag.textContent = items.length? 'Generated' : 'Ready';
+  }
+
+  document.getElementById('gen').addEventListener('click', ()=>{
+    const items = buildSignals();
+    renderSignals(items);
+  });
+
+  document.getElementById('copy').addEventListener('click', ()=>{
+    const list = Array.from(document.querySelectorAll('#out li .font-semibold')).map(x=>x.textContent);
+    const metas = Array.from(document.querySelectorAll('#out li .text-xs')).map(x=>x.textContent);
+    const text = list.map((l,i)=> `${l}  ${metas[i]||''}`).join('\n');
+    navigator.clipboard.writeText(text).then(()=>{
+      const tag = document.getElementById('tag'); tag.textContent = 'Copied'; setTimeout(()=>tag.textContent='Generated',1200);
+    });
+  });
+
+  document.getElementById('share').addEventListener('click', async ()=>{
+    const lines = Array.from(document.querySelectorAll('#out li .font-semibold')).map(x=>x.textContent);
+    const metas = Array.from(document.querySelectorAll('#out li .text-xs')).map(x=>x.textContent);
+    const text = lines.map((l,i)=> `${l}  ${metas[i]||''}`).join('\n');
+    if(navigator.share){
+      try{ await navigator.share({title:'Aviator Signals', text}); }catch(e){}
+    } else {
+      navigator.clipboard.writeText(text);
+      alert('Copied to clipboard');
+    }
+  });
+
+  // Auto-generate on load
+  renderSignals(buildSignals());
+</script></body>
+</html>
